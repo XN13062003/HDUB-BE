@@ -7,7 +7,7 @@ import serviceRoutes from "./routes/service.js";
 import adminRoutes from "./routes/admin.js";
 import videoRoutes from "./routes/videoProject.js";
 import cors from "cors";
-
+import paymentRoute from './routes/payment.js';
 
 dotenv.config();
 
@@ -30,7 +30,7 @@ app.use("/api/user", userRoutes);
 app.use("/api/service", serviceRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/video-project", videoRoutes);
-
+app.use('/api/payment', paymentRoute);
 // Khởi chạy server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));

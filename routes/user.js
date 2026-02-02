@@ -6,6 +6,8 @@ import Account from "../models/Account.js";
 import OTPCode from "../models/OTPCode.js";
 import { sendOTP } from "../utils/sendEmail.js";
 import crypto from "crypto";
+import multer from "multer";
+import axios from "axios";
 
 const router = express.Router();
 
@@ -75,6 +77,66 @@ router.get("/information", verifyToken, async (req, res) => {
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: "Server error" });
+    }
+});
+/* ============================================
+   📌 PUT /api/user/update
+   → Cập nhật thông tin cá nhân (Họ tên, SĐT, Địa chỉ)
+============================================ */
+// Route cập nhật thông tin bao gồm avatar
+router.put("/update", verifyToken, async (req, res) => {
+    try {
+        const { fullName, phone, dateOfBirth, avatar } = req.body;
+
+        const user = await User.findOne({ accountId: req.user.id });
+        if (!user) return res.status(404).json({ message: "User not found" });
+
+        // Cập nhật các trường (map đúng tên biến trong Model của bạn)
+        user.fullname = fullName || user.fullname;
+        user.phoneNumber = phone || user.phoneNumber;
+        user.dateOfBirth = dateOfBirth || user.dateOfBirth;
+
+        await user.save();
+        res.status(200).json({ message: "Updated successfully", data: user });
+    } catch (error) {
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
+// 1. Cấu hình Multer lưu vào bộ nhớ tạm (Buffer)
+const storage = multer.memoryStorage();
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 2 * 1024 * 1024 } // Giới hạn 2MB để tránh nặng DB
+});
+
+/* ============================================
+   📌 POST /api/user/upload-avatar
+   → Chuyển ảnh sang Base64 và lưu trực tiếp vào MongoDB
+============================================ */
+router.post("/upload-avatar", verifyToken, upload.single("file"), async (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ message: "Vui lòng chọn file" });
+
+        // 2. Chuyển Buffer của file sang chuỗi Base64
+        const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+
+        // 3. Cập nhật trực tiếp vào trường avatar trong Model User
+        const user = await User.findOneAndUpdate(
+            { accountId: req.user.id },
+            { avatar: base64Image },
+            { new: true }
+        );
+
+        if (!user) return res.status(404).json({ message: "Không tìm thấy người dùng" });
+
+        res.status(200).json({
+            message: "Lưu ảnh vào database thành công",
+            avatar: base64Image
+        });
+    } catch (error) {
+        console.error("Upload error:", error);
+        res.status(500).json({ message: "Lỗi khi xử lý ảnh" });
     }
 });
 
@@ -167,6 +229,28 @@ router.post("/change-password", verifyToken, async (req, res) => {
     }
 });
 
+router.post("/similarity", async (req, res) => {
+    try {
+        const { question, candidates } = req.body;
+
+        const response = await axios.post(
+            `${process.env.SERVICE_ADDRESS}/api/chatbot/similarity`,
+            { question, candidates },
+            {
+                headers: { "Content-Type": "application/json" },
+                timeout: 15000
+            }
+        );
+
+        res.json(response.data);
+    } catch (err) {
+        console.error("❌ Lỗi Chatbot Similarity:", err.message);
+        res.status(500).json({
+            message: "Lỗi tính toán độ tương đồng Chatbot",
+            error: err.response ? err.response.data : err.message
+        });
+    }
+});
 /* ============================================
    📌 Test route
 ============================================ */

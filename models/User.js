@@ -10,13 +10,12 @@ const UserSchema = new mongoose.Schema({
         enum: ["admin", "user", "premium", "prohibited"], // chỉ cho phép 3 giá trị này
         default: "user" // mặc định là "user"
     },
-    ttsCallCount: { type: Number, default: 0 },
-    sttCallCount: { type: Number, default: 0 },
     lastLogin: Date,
     token: {
         type: Number,
         default: 0
-    }
+    },
+    avatar: String
 });
 
 export default mongoose.model("User", UserSchema);

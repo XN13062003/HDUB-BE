@@ -8,9 +8,16 @@ const videoProjectSchema = new mongoose.Schema(
             trim: true,
         },
 
+        // Lưu link URL tuyệt đối (https://res.cloudinary.com/...)
         videoPath: {
             type: String,
-            required: true, // đường dẫn video gốc
+            required: true,
+        },
+
+        // Lưu Public ID của Cloudinary để thực hiện lệnh xóa/chỉnh sửa file trên mây
+        cloudinary_id: {
+            type: String,
+            required: true,
         },
 
         owner: {
@@ -19,9 +26,14 @@ const videoProjectSchema = new mongoose.Schema(
             required: true,
         },
 
+        // Model giọng nói mặc định cho toàn bộ project
+        defaultModel: {
+            type: String,
+            default: "vi",
+        },
     },
     {
-        timestamps: true, // createdAt, updatedAt
+        timestamps: true, // Tự động tạo createdAt, updatedAt
     }
 );
 
